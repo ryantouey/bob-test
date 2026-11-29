@@ -2882,7 +2882,7 @@ if (window.LOADING) LOADING.set(0.45); // the game script is parsed; boot runs n
 const CONFIG = { base:0.018, levelStep:0.008, growth:0.007, damage:0.1, mistake:0.45, flawFloor:0.2, gapWeight:2.5, wrongWeight:1, levelCoins:[10, 10, 15, 15, 20, 20, 25, 25], survSpinEvery:100, skipLimit:2, freezeSecs:10, freezeLimit:2, urgentFrom:0.25, urgentMax:10, shellBeat:0.22, halfFlare:2, staminaMax:10, staminaMs:300000, healPerSec:0.01, healShare:0.5, oddsFloor:0.05, retryCoins:50, relightMin:0.25, burnGrace:3, mechBonus:2, saveWindow:1, saveCoins:5, saveBeat:1.25, saveHold:1.5, videoStamina:2, videoPerDay:10, stamInfo:true, finaleBursts:3, splitBase:2, splitCap:8, splitTut:7, timeScale:1, explodeAt:1.2, explodeHazard:0.45, aimSeconds:3.5, aimMiss:0.6, boardThemes:'themed', boardLook:'A', lookByStarter:true, dimRowOnDrag:false };   // Version 388: boardThemes 'ab' | 'themed' | 'classic' (classic = today's board exactly)
 // ---- Analytics ---- A provider-agnostic event log. The schema is in ANALYTICS.md. Nothing in here may ever break the game, so every entry point is wrapped.
 // TODO: replace consent:true with a real consent flow before launch. With consent false nothing is created, stored or sent.
-CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.910', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
+CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.911', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
 // Events are stored in chunks of 200, so a save only rewrites the newest chunk and can't cause a hitch during play, however full the log is.
 const AN_EVENTS = 'bloomboom.analytics.events.v1', AN_STATE = 'bloomboom.analytics.state.v1', AN_CHUNK = 200, an = { ready:false, events:[], state:null, dirty:0, dirtyChunks:new Set(), timer:null, sending:false, booted:false, devBoot:undefined, observer:null };
 // The backend adapter. A no-op until a backend is chosen: set one with Analytics.setSendBatch(fn), where fn may return a promise. A rejected promise keeps the batch for the next try.
@@ -11999,7 +11999,7 @@ function bndLayout(force) { const b = BND, cv0 = cv, r = cv0.getBoundingClientRe
   b.G = null;   /* slot geometry is measured again once the book is open */
   const slot = b.el.slot; b.w = slot.offsetWidth; b.h = slot.offsetHeight;
   const heroW = Math.min(390 * (b.R.hero || 0.5), ((b.nextTop - b.heroTop) * 0.86) * 0.716) * s; b.hs = b.w ? Math.max(1, heroW / b.w) : 1; b.hsInspect = b.w ? Math.max(b.hs, Math.min(390 * 0.6, ((b.nextTop - b.heroTop) * 0.86) * 0.716) * s / b.w) : 1;
-  const art = b.el.art, sc = Math.max(b.hs, b.hsInspect); art.width = Math.round(b.w * sc * d); art.height = Math.round(b.h * sc * d); b.lastPaint = ''; if (b.print) bndPrint(); }
+  const art = b.el.art, sc = Math.max(b.hs, b.hsInspect); const dA = /[?&]sharp=0(&|$)/.test(location.search) ? d : Math.min(3, devicePixelRatio || 1); art.width = Math.round(b.w * sc * dA); art.height = Math.round(b.h * sc * dA);   /* CARD-SHARP: the card's picture follows the screen up to 3x (was 2x) */ b.lastPaint = ''; if (b.print) bndPrint(); }
 function bndMeasure(t) { const b = BND; if (b.G || t < b.T.card - 0.1) return; const r = b.el.slot.getBoundingClientRect(), rr0 = b.root.getBoundingClientRect(), topIdx = b.slot < 2, inward = b.slot % 2 === 0 ? 1 : -1;
   const cx = r.left + r.width / 2 - rr0.left, cy = r.top + r.height / 2 - rr0.top, hx = rr0.width / 2, hy = ((b.heroTop + b.nextTop) / 2) * b.s;
   b.G = { cx, cy, hx:hx - cx, hy:hy - cy, dx0:inward * 8, dy0:b.R.pre ? -0.42 * b.h : -(topIdx ? 0.18 : 0.2) * b.h, rot0:inward * 6, arc:topIdx ? 0 : 22, row:topIdx ? 0 : 1, ex:-inward * 30, ey:24, erot:inward * 11 };
@@ -36319,6 +36319,22 @@ function dcCovered886(d) { try { const now = performance.now(); if (d.cvAt && no
   for (const fy of [0.25, 0.5]) { const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * fy); if (el && el !== cv && el.closest('[role="dialog"], [id$="Sheet"], #kbCard, #newCard, #moreTime')) { res = true; break; } }
   d.cvRes = res; return res; } catch (e) { return false; } }
 // ===== END DUP-CUE-TRIM =====
+// ===== SWAP-TR (patch-swap-tr.py; owner 11/29: "Shop translations") =====
+// es, fr, de, pt, ja, ko, zh, tl, id, tr, it, hi (LANG_COLS order). Existing rows are kept.
+(() => { try { const add = {
+  'In your book':['En tu álbum', 'Dans ton album', 'In deinem Album', 'No seu álbum', 'ブックに登録済み', '도감에 있음', '已在收藏册中', 'Nasa book mo na', 'Sudah di bukumu', 'Albümünde', 'Nel tuo album', 'आपकी बुक में'],
+  'NEW':['NUEVO', 'NOUVEAU', 'NEU', 'NOVO', '新着', '신규', '新', 'BAGO', 'BARU', 'YENİ', 'NUOVO', 'नया'],
+  'New picks in {h}h {m}m':['Nuevas opciones en {h} h {m} min', 'Nouveaux choix dans {h} h {m} min', 'Neue Auswahl in {h} Std. {m} Min.', 'Novas opções em {h}h {m}min', '次の入れ替えまで{h}時間{m}分', '새 상품까지 {h}시간 {m}분', '{h}小时{m}分钟后更新', 'Bagong pagpipilian sa {h}h {m}m', 'Pilihan baru dalam {h}j {m}m', 'Yeni seçenekler {h} sa {m} dk sonra', 'Nuove scelte tra {h} h {m} min', 'नए विकल्प {h} घं {m} मि में'],
+  'Tap to swap':['Toca para cambiar', 'Touche pour échanger', 'Zum Tauschen tippen', 'Toque para trocar', 'タップでトレード', '탭해서 교환', '点击交换', 'I-tap para i-swap', 'Ketuk untuk tukar', 'Takas için dokun', 'Tocca per scambiare', 'स्वैप के लिए टैप करें'],
+  'You have every firework in the shop. New picks tomorrow!':['Ya tienes todos los fuegos de la tienda. ¡Nuevas opciones mañana!', 'Tu as déjà tous les feux d’artifice de la boutique. Nouveaux choix demain !', 'Du hast schon alle Feuerwerke im Laden. Morgen gibt es eine neue Auswahl!', 'Você já tem todos os fogos da loja. Novas opções amanhã!', 'ショップの花火はすべて持っています。明日また入れ替わります!', '상점의 불꽃놀이를 모두 가지고 있어요. 내일 새 상품이 나와요!', '你已拥有商店里的所有烟花。明天会有新选择!', 'Nasa iyo na lahat ng fireworks sa shop. May bago bukas!', 'Kamu sudah punya semua kembang api di toko. Pilihan baru besok!', 'Dükkandaki tüm havai fişeklere sahipsin. Yarın yeni seçenekler var!', 'Hai già tutti i fuochi del negozio. Nuove scelte domani!', 'आपके पास शॉप की सारी आतिशबाज़ियाँ हैं। कल नए विकल्प आएँगे!'],
+  '{name} is in your binder!':['¡{name} ya está en tu álbum!', '{name} est dans ton album !', '{name} ist jetzt in deinem Album!', '{name} está no seu álbum!', '{name}がブックに入りました!', '{name}이(가) 도감에 추가됐어요!', '{name} 已加入你的收藏册!', 'Nasa book mo na ang {name}!', '{name} sudah ada di bukumu!', '{name} albümüne eklendi!', '{name} è nel tuo album!', '{name} आपकी बुक में आ गया!'],
+}; Object.keys(add).forEach(k => { if (!STRINGS[k] && add[k].length === LANG_COLS.length) STRINGS[k] = add[k]; });
+  if (Array.isArray(STRINGS.Close) && STRINGS.Close.length === LANG_COLS.length - 1) STRINGS.Close.push('बंद करें');   /* the Close row had no Hindi */
+  // a long shop name (French "Boutique d'échange") pushed the close button past the sheet's edge: the name may now wrap onto two
+  // lines when the header is too narrow; where it fits (English and the other languages) nothing moves
+  const st = document.createElement('style'); st.id = 'swapTrCss'; st.textContent = '#bws886 .swphd{grid-template-columns:1fr minmax(0,max-content) 1fr}#bws886 .swph{min-width:0;white-space:normal;text-align:center;line-height:1.05;overflow-wrap:break-word}'; document.head.appendChild(st);
+} catch (e) { console.error('SWAP-TR', e); } })();
+// ===== END SWAP-TR =====
 // ===== SHOW-SLOTS (patch-show-slots.py; owner 11/27) =====
 // Owner: "When players pull a new firework, that firework is the one that shows. Otherwise use their selected firework ... players unlock
 // firework thresholds (ie 10 unlocks the 1st spot, 25 unlocks the 2nd, 50 unlocks the 3rd), they can then combine their fireworks to build
