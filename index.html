@@ -2882,7 +2882,7 @@ if (window.LOADING) LOADING.set(0.45); // the game script is parsed; boot runs n
 const CONFIG = { base:0.018, levelStep:0.008, growth:0.007, damage:0.1, mistake:0.45, flawFloor:0.2, gapWeight:2.5, wrongWeight:1, levelCoins:[10, 10, 15, 15, 20, 20, 25, 25], survSpinEvery:100, skipLimit:2, freezeSecs:10, freezeLimit:2, urgentFrom:0.25, urgentMax:10, shellBeat:0.22, halfFlare:2, staminaMax:10, staminaMs:300000, healPerSec:0.01, healShare:0.5, oddsFloor:0.05, retryCoins:50, relightMin:0.25, burnGrace:3, mechBonus:2, saveWindow:1, saveCoins:5, saveBeat:1.25, saveHold:1.5, videoStamina:2, videoPerDay:10, stamInfo:true, finaleBursts:3, splitBase:2, splitCap:8, splitTut:7, timeScale:1, explodeAt:1.2, explodeHazard:0.45, aimSeconds:3.5, aimMiss:0.6, boardThemes:'themed', boardLook:'A', lookByStarter:true, dimRowOnDrag:false };   // Version 388: boardThemes 'ab' | 'themed' | 'classic' (classic = today's board exactly)
 // ---- Analytics ---- A provider-agnostic event log. The schema is in ANALYTICS.md. Nothing in here may ever break the game, so every entry point is wrapped.
 // TODO: replace consent:true with a real consent flow before launch. With consent false nothing is created, stored or sent.
-CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.906', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
+CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.907', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
 // Events are stored in chunks of 200, so a save only rewrites the newest chunk and can't cause a hitch during play, however full the log is.
 const AN_EVENTS = 'bloomboom.analytics.events.v1', AN_STATE = 'bloomboom.analytics.state.v1', AN_CHUNK = 200, an = { ready:false, events:[], state:null, dirty:0, dirtyChunks:new Set(), timer:null, sending:false, booted:false, devBoot:undefined, observer:null };
 // The backend adapter. A no-op until a backend is chosen: set one with Analytics.setSendBatch(fn), where fn may return a promise. A rejected promise keeps the batch for the next try.
@@ -9636,7 +9636,7 @@ function fxGrid() { if (!fxLab.grid) { const cells = buildShellCells(6, 2), brig
 const labSeen = new Set(), labObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => { LAB.io = true; es.forEach(e => { if (e.isIntersecting) labSeen.add(e.target); else { labSeen.delete(e.target); const d = e.target.dataset; if (d && d.key && typeof fxLab !== 'undefined') { const id = (d.kind || '') + d.key; delete fxLab.lists[id]; delete fxLab.wait[id]; } } }); }, { rootMargin:'40px' })   /* Version 670: a card off screen lets go of its particles */ : null, LAB = { rr:{}, scroll:0, io:false };
 $('custom').addEventListener('scroll', () => { LAB.scroll = performance.now(); }, { passive:true });
 function labRun(sel, dt, draw) {
-  let list; if (labObs) { document.querySelectorAll(sel).forEach(c => { if (!c._watched) { c._watched = true; labObs.observe(c); } }); labSeen.forEach(c => { if (!c.isConnected) { labSeen.delete(c); labObs.unobserve(c); } }); }
+  let list; if (labObs) { spdList(sel).forEach(c => { if (!c._watched)   /* BINDER-SPEED-1 */ { c._watched = true; labObs.observe(c); } }); labSeen.forEach(c => { if (!c.isConnected) { labSeen.delete(c); labObs.unobserve(c); } }); }
   // Until the observer has reported once (a page that isn't drawn yet never gets its reports), measure the cards instead
   if (labObs && LAB.io) list = [...labSeen].filter(c => c.matches(sel) && c.offsetParent);
   else { const view = $('custom').clientHeight; list = [...document.querySelectorAll(sel)].filter(c => { if (!c.offsetParent) return false; const b = c.getBoundingClientRect(); return b.bottom > 0 && b.top < view; }); }
@@ -11355,7 +11355,7 @@ const easeBack = u => 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 
 function drawWinTitle(cy) {
   if (G.resultAt == null) { G.resultAt = clock; ul886(); }
   const age = reduced ? 9 : clock - G.resultAt, word = t(G.close || (G.fix && G.fixFz >= G.n) ? 'CLOSE CALL!' : !G.isPerfect && G.S < STAR_RULE.two && !G.fix ? (luckOff() ? 'CLEARED!' : 'LUCKY SHOW!') : 'WHAT A SHOW'), perfect = !!G.isPerfect, chars = Array.from(word), font = s => `800 ${s}px 'Bricolage Grotesque','Figtree','Segoe UI',system-ui,sans-serif`;
-  ctx.save(); ctx.font = font(WIN_TITLE.size); const widths = chars.map(ch => ctx.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0) + WIN_TITLE.gap * (chars.length - 1), fit = Math.min(1, (W - 40) / total), size = WIN_TITLE.size * fit; ctx.restore();
+  const wkey = word + '|' + WIN_TITLE.size, wcache = window.WT886 || (window.WT886 = {}); ctx.save(); let widths; if (!SPD_OFF && wcache.k === wkey) widths = wcache.w; else { ctx.font = font(WIN_TITLE.size); widths = chars.map(ch => ctx.measureText(ch).width); try { if (!SPD_OFF && document.fonts && document.fonts.check(font(WIN_TITLE.size), word)) { wcache.k = wkey; wcache.w = widths; } } catch (e) {} } const total = widths.reduce((a, b) => a + b, 0) + WIN_TITLE.gap * (chars.length - 1), fit = Math.min(1, (W - 40) / total), size = WIN_TITLE.size * fit; ctx.restore();   /* BINDER-SPEED-1: letter widths kept once the font has loaded */
   // behind the word: a soft glow, a slow sunburst and twinkles
   const inU = clamp((age - 0.08) / 0.5), rays = 14, R = W * 0.62;
   ctx.save(); ctx.translate(W / 2, cy); ctx.globalCompositeOperation = 'lighter';
@@ -12040,7 +12040,7 @@ function bndLoop(now) { const b = BND; if (!b) return; if (!bndActive()) { bndKi
 function bndKick() { const b = BND; if (b && !b.raf && !b.dying) { b.resting = false; b.lastNow = 0; b.raf = requestAnimationFrame(bndLoop); } }
 function bndRender(t, now) { const b = BND, T = b.T, R = b.R, el = b.el, rm = reduced; bndLayout(false);
   if (t < 0 && !rm) { b.root.style.opacity = '0'; return; } b.root.style.opacity = '1';
-  const lift = rm ? 1 : bndEase((t - T.pick) / 0.45), closeQ = bndEase((t - T.close) / 0.45), fade = bndEase((t - T.close) / 0.32), lying = 1 - lift, bhPx = el.top.offsetHeight;
+  const lift = rm ? 1 : bndEase((t - T.pick) / 0.45), closeQ = bndEase((t - T.close) / 0.45), fade = bndEase((t - T.close) / 0.32), lying = 1 - lift, bhPx = (SPD_OFF ? 0 : Math.round(parseFloat(el.top.style.height))) || el.top.offsetHeight;   /* BINDER-SPEED-1: the height bndLayout set, not a layout read every frame */
   b.closed = t >= T.close + 0.35;
   el.table.style.opacity = String(rm ? 0 : (1 - lift) * 0.95); el.table.style.transform = 'rotateX(58deg) translateY(' + (lift * 20) + 'px)';
   const op = (rm ? 1 : bndEase((t - T.open) / 0.3)) * (1 - closeQ);
@@ -12083,10 +12083,10 @@ function bndRender(t, now) { const b = BND, T = b.T, R = b.R, el = b.el, rm = re
   const rqq = over ? 1 : labels ? (t - T.rar) / 0.3 : -1; el.tag.style.opacity = String(bndCl(rqq * 3)); el.tag.style.transform = 'scale(' + (rqq > 0 ? bndBack(Math.min(1, rqq)) : 0.3) + ')';
   if (b.RO) { el.name.style.opacity = labels ? '1' : '0'; el.tag.style.opacity = labels ? '1' : '0'; }
   const landed = rm || b.INS || b.RO || b.FB || t >= T.land; el.where.style.opacity = String(b.INS ? 0 : (rm || b.RO || b.FB ? 1 : bndEase((t - T.land) / 0.25)) * (1 - bndEase((t - T.close) / 0.2)));
-  el.cnt.textContent = String(b.before + (landed ? 1 : 0)); el.cnt.style.transform = 'scale(' + (over || b.RO ? 1 : 1 + 0.5 * Math.sin(Math.PI * bndCl((t - T.land) / 0.3))) + ')';
+  { const cs = String(b.before + (landed ? 1 : 0)), ct = 'scale(' + (over || b.RO ? 1 : 1 + 0.5 * Math.sin(Math.PI * bndCl((t - T.land) / 0.3))) + ')'; if (SPD_OFF || el.cnt._t !== cs) { el.cnt._t = cs; el.cnt.textContent = cs; } if (SPD_OFF || el.cnt._s !== ct) { el.cnt._s = ct; el.cnt.style.transform = ct; } }   /* BINDER-SPEED-1: write the counter only when it changes */
   // Legendary spotlight: soft, and never over Next level
   const dim = el.dim; if (!rm && b.tier === 'legendary' && b.G && !b.RO && !b.FB) { const dv = b.INS ? 0.5 : 0.7 * bndEase((t - T.flip + 0.1) / 0.25) * (1 - bndEase((t - T.freeze - 0.8) / 0.4)); dim.style.opacity = String(dv);
-    if (dv > 0) { const X = b.G.cx + P.dx, Y = b.G.cy + P.dy, rr = b.h * P.sc * 0.7, hgt = dim.offsetHeight; dim.style.background = 'radial-gradient(circle at ' + X + 'px ' + Y + 'px, transparent 0, transparent ' + rr + 'px, rgba(6,4,20,.5) ' + (rr * 2.1) + 'px)'; dim.style.webkitMaskImage = dim.style.maskImage = 'linear-gradient(#000 calc(100% - 50px), transparent)'; } }
+    if (dv > 0) { const X = b.G.cx + P.dx, Y = b.G.cy + P.dy, rr = b.h * P.sc * 0.7; const bg = 'radial-gradient(circle at ' + Math.round(X) + 'px ' + Math.round(Y) + 'px, transparent 0, transparent ' + Math.round(rr) + 'px, rgba(6,4,20,.5) ' + Math.round(rr * 2.1) + 'px)'; if (dim._bg !== bg) { dim._bg = bg; dim.style.background = bg; } if (!dim._mk) { dim._mk = 1; dim.style.webkitMaskImage = dim.style.maskImage = 'linear-gradient(#000 calc(100% - 50px), transparent)'; }   /* BINDER-SPEED-1: no layout read, rewrite only when it moves */ } }
   else dim.style.opacity = '0';
   // File it: an outline pill on the big card's lower edge, saying where it goes
   if (b.INS) { const r0 = fly.getBoundingClientRect(), rr0 = b.root.getBoundingClientRect(); el.ibar.style.left = (r0.left + r0.width / 2 - rr0.left) + 'px'; el.ibar.style.top = (r0.bottom - rr0.top) + 'px'; }
@@ -19122,7 +19122,7 @@ function showUnlocks(items, preview, together) { $('unlockSub').hidden = true; $
 function refreshUnlocks() { $('unlockList').querySelectorAll('button').forEach(b => { const u = unlockCards[+b.dataset.i], on = pick[u.kind] === u.key; b.textContent = t(on ? 'Equipped' : 'EQUIP NOW'); b.disabled = on; b.classList.toggle('gold', !on); }); }
 // Version 240: previews and animated frames are only drawn while they are on screen.
 function inView(el) { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }
-function updateUnlocks(dt) { updateFrame(); document.querySelectorAll('.ipv').forEach(cv2 => { if (cv2._skip || (cv2._half && (cv2._hf = !cv2._hf)) || !cv2.offsetParent || !cv2._u || !inView(cv2)) return; ipvDraw(cv2, dt); }); }
+function updateUnlocks(dt) { updateFrame(); spdList('.ipv').forEach(   /* BINDER-SPEED-1: the list is reused until the page changes */cv2 => { if (cv2._skip || !cv2._u || (!SPD_OFF && cv2.closest('[hidden]')) || (cv2._half && (cv2._hf = !cv2._hf)) || !cv2.offsetParent || !inView(cv2)) return; ipvDraw(cv2, dt);   /* BINDER-SPEED-1: hidden previews skip the layout read */ }); }
 function ipvDraw(cv2, dt) { const u = cv2._u, L = u.L, c = cv2.getContext('2d'), rig = { rocket:k => previewColours[k % 4], cracked:() => u.kind === 'smoke', flash:() => 0, paint:u.paint || '' }; u.wait -= dt; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#080a26'; c.fillRect(0, 0, 640, 360); /* Version 455 (owner): the normal loop again */
     if (u.kind === 'smoke') { emitSmoke(L, u.key, launcherTubes(pick.launcher, 4), [{ k:0, sev:1 }, { k:1, sev:1 }, { k:2, sev:1 }, { k:3, sev:1 }], dt); stepSmoke(L, dt); c.fillStyle = '#16142f'; c.fillRect(0, 300, 640, 60); c.setTransform(1.9, 0, 0, 1.9, 320, 306); paintLauncher(c, pick.launcher, 4, rig); c.translate(-195, 0); paintSmoke(c, L); c.setTransform(1, 0, 0, 1, 0, 0); return; }
     const grid = fxGrid(); if (u.wait <= 0) { u.wait = u.x.long ? u.x.loop : u.kind === 'blast' ? Math.min(u.x.loop || 2.2, 2.2) : u.x.loop || 1.5; L.length = 0; if (u.kind === 'blast') { paintWant = u.paint || ''; u.x.blow(L, 0, -22); paintWant = null; } else (u.kind === 'firework' ? u.x : FIREWORKS[pick.firework].themed ? FIREWORKS.peony : FIREWORKS[pick.firework]).burst(L, 0, 0, grid, 60, u.kind === 'firework' ? 0.7 : 0.45); } stepSparks(L, dt);
@@ -36175,6 +36175,18 @@ var SWAP_PRICE = { common:8, rare:10, epic:25, legendary:80 };
   window.swapToday886 = swapToday;
 } catch (e) { console.error('SWAP-SHOP', e); } })();
 // ===== END SWAP-SHOP =====
+// ===== BINDER-SPEED-1 (patch-binder-speed.py; owner 11/28) =====
+// Speed only. Page-wide searches reuse their list until the page changes; the after-find book measures the canvas only when something
+// could have moved it; the counter and the win title stop redoing work every frame. ?speed=0 turns these off.
+var SPD_OFF = (() => { try { return new URLSearchParams(location.search).get('speed') === '0'; } catch (e) { return false; } })(), SPD_V = 1, SPD_CACHE = new Map();
+try { if (!SPD_OFF) new MutationObserver(() => { SPD_V++; }).observe(document.documentElement, { childList:true, subtree:true }); } catch (e) { SPD_OFF = true; }
+function spdList(sel) { if (SPD_OFF) return document.querySelectorAll(sel); const c = SPD_CACHE.get(sel); if (c && c.v === SPD_V) return c.l; const l = [...document.querySelectorAll(sel)]; SPD_CACHE.set(sel, { v:SPD_V, l }); return l; }
+(() => { try { if (SPD_OFF) return;
+  let gen = 0; const bump = () => { gen++; }; addEventListener('resize', bump); addEventListener('orientationchange', bump); try { if (window.visualViewport) visualViewport.addEventListener('resize', bump); } catch (e) {}
+  const L0 = bndLayout; bndLayout = function (force) { const b = BND; if (b && !force) { const k = gen + '|' + (typeof RSH858 !== 'undefined' ? RSH858 : '') + '|' + (G ? G.upTo885 : ''), now = performance.now();
+      if (b.spdK === k && now - (b.spdAt || 0) < 1000) return; b.spdK = k; b.spdAt = now; } return L0.apply(this, arguments); };
+} catch (e) { console.error('BINDER-SPEED-1', e); } })();
+// ===== END BINDER-SPEED-1 =====
 // ===== SHOW-SLOTS (patch-show-slots.py; owner 11/27) =====
 // Owner: "When players pull a new firework, that firework is the one that shows. Otherwise use their selected firework ... players unlock
 // firework thresholds (ie 10 unlocks the 1st spot, 25 unlocks the 2nd, 50 unlocks the 3rd), they can then combine their fireworks to build
