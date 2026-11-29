@@ -2882,7 +2882,7 @@ if (window.LOADING) LOADING.set(0.45); // the game script is parsed; boot runs n
 const CONFIG = { base:0.018, levelStep:0.008, growth:0.007, damage:0.1, mistake:0.45, flawFloor:0.2, gapWeight:2.5, wrongWeight:1, levelCoins:[10, 10, 15, 15, 20, 20, 25, 25], survSpinEvery:100, skipLimit:2, freezeSecs:10, freezeLimit:2, urgentFrom:0.25, urgentMax:10, shellBeat:0.22, halfFlare:2, staminaMax:10, staminaMs:300000, healPerSec:0.01, healShare:0.5, oddsFloor:0.05, retryCoins:50, relightMin:0.25, burnGrace:3, mechBonus:2, saveWindow:1, saveCoins:5, saveBeat:1.25, saveHold:1.5, videoStamina:2, videoPerDay:10, stamInfo:true, finaleBursts:3, splitBase:2, splitCap:8, splitTut:7, timeScale:1, explodeAt:1.2, explodeHazard:0.45, aimSeconds:3.5, aimMiss:0.6, boardThemes:'themed', boardLook:'A', lookByStarter:true, dimRowOnDrag:false };   // Version 388: boardThemes 'ab' | 'themed' | 'classic' (classic = today's board exactly)
 // ---- Analytics ---- A provider-agnostic event log. The schema is in ANALYTICS.md. Nothing in here may ever break the game, so every entry point is wrapped.
 // TODO: replace consent:true with a real consent flow before launch. With consent false nothing is created, stored or sent.
-CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.908', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
+CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.909', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
 // Events are stored in chunks of 200, so a save only rewrites the newest chunk and can't cause a hitch during play, however full the log is.
 const AN_EVENTS = 'bloomboom.analytics.events.v1', AN_STATE = 'bloomboom.analytics.state.v1', AN_CHUNK = 200, an = { ready:false, events:[], state:null, dirty:0, dirtyChunks:new Set(), timer:null, sending:false, booted:false, devBoot:undefined, observer:null };
 // The backend adapter. A no-op until a backend is chosen: set one with Analytics.setSendBatch(fn), where fn may return a promise. A rejected promise keeps the batch for the next try.
@@ -23269,7 +23269,7 @@ function fjPeaks(c, o, P, camZ) { const ps = o.peaks.slice().sort((a, b) => b.z 
     c.save(); c.clip(); c.fillStyle = 'rgba(206,218,238,.82)'; c.beginPath(); c.moveTo(x - W, y - H * 0.5); for (let k = 0; k <= 10; k++) c.lineTo(x - W + k * W * 0.2, y - H * (0.48 + (k % 2 ? 0.1 : 0) + wr(i * 3 + k) * 0.08)); c.lineTo(x + W, y - H * 1.2); c.lineTo(x - W, y - H * 1.2); c.closePath(); c.fill(); c.restore();   // Version 401: snow on the upper slopes
     c.strokeStyle = 'rgba(214,232,255,.55)'; c.lineWidth = Math.max(0.8, U * 0.06); c.beginPath(); for (let k = 2; k < 11; k++) { if (wr(i * 9 + k) < 0.4) continue; const [a, b] = pts[k]; c.moveTo(a, b); c.lineTo(a + (wr(i + k) - 0.5) * W * 0.12, b + H * (0.12 + wr(i * 2 + k) * 0.14)); } c.stroke();
     c.strokeStyle = 'rgba(190,220,255,.3)'; c.lineWidth = 1; c.beginPath(); pts.slice(6, 12).forEach(([a, b], k) => (k ? c.lineTo(a, b) : c.moveTo(a, b))); c.stroke(); }); }
-function walkFjordGround(c, o, P, zNear, zFar, camZ, time) { fjPeaks(c, o, P, camZ); walkValley(c, o, P, zNear, zFar, camZ, time);
+function walkFjordGround(c, o, P, zNear, zFar, camZ, time) { const ap = walk.autoPx || 0; c.translate(-ap, 0);   /* the peaks hold their place: drawn without the automatic turn (owner 11/29/26) */ fjPeaks(c, o, P, camZ); c.translate(ap, 0); walkValley(c, o, P, zNear, zFar, camZ, time);
   // the piers: dark timber decks on their posts over the water
   const zc = camZ - WALK_NEAR; c.fillStyle = '#3a3028'; o.piers.forEach(q => { if (q.c[1] < zc - 4 || q.c[1] > camZ + 30 * MAPV()) return; const pts = osmClip(q.p, zc, true); if (pts.length < 3) return; c.beginPath(); let ok = 0; pts.forEach(([x, z]) => { const p = P(x, z); if (!p) return; if (ok++) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); }); if (ok > 2) { c.closePath(); c.fill(); } }); }
 // on the water: the aurora's green and violet light lying in long soft bands
@@ -28249,7 +28249,7 @@ function zmPeaks(c, HOR, time, u) { const t = ZMD.t, lit = clamp((t - 0.1) / 0.5
   const ry = x => HOR - (18 + 26 * Math.abs(Math.sin(x * 0.021 + 1.1)) + 12 * Math.abs(Math.sin(x * 0.047 + 0.3)) + 5 * Math.sin(x * 0.11)) * (0.75 + 0.25 * Math.sin(x * 0.006 + 2));
   c.fillStyle = far; c.beginPath(); c.moveTo(-270, HOR + 2); for (let x = -270; x <= 660; x += 9) c.lineTo(x, ry(x)); c.lineTo(660, HOR + 2); c.closePath(); c.fill();
   if (lit > 0.02) { const line = HOR - 20 - 44 * (1 - lit); c.save(); c.beginPath(); c.rect(-270, 0, 930, line); c.clip(); c.fillStyle = glow; c.beginPath(); c.moveTo(-270, HOR); for (let x = -270; x <= 660; x += 9) c.lineTo(x, ry(x)); c.lineTo(660, HOR); c.closePath(); c.fill(); c.restore(); }
-  const mx = 195 + (u < 0.445 ? lerp(132, 74, u / 0.445) : lerp(74, 104, (u - 0.445) / 0.555)), h = lerp(150, 236, u), b = HOR + 6, X = v => mx + v * h, Y = v => b - v * h, poly = pts => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); c.fill(); };
+  const mx = 195 + (u < 0.445 ? lerp(132, 74, u / 0.445) : lerp(74, 104, (u - 0.445) / 0.555)), h = Math.min(lerp(150, 236, u), HOR - 8) /* the summit stays inside the top of the map */, b = HOR + 6, X = v => mx + v * h, Y = v => b - v * h, poly = pts => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); c.fill(); };
   const east = [[-0.66, 0], [-0.44, 0.24], [-0.34, 0.36], [-0.22, 0.5], [-0.12, 0.78], [-0.04, 0.97], [0, 1], [0.03, 0.8], [0.07, 0.56], [0.1, 0.3], [0.17, 0]], north = [[0, 1], [0.035, 0.985], [0.09, 0.86], [0.17, 0.7], [0.25, 0.62], [0.34, 0.44], [0.48, 0.24], [0.7, 0], [0.17, 0], [0.1, 0.3], [0.07, 0.56], [0.03, 0.8]];
   c.fillStyle = zmC([126, 144, 196]); poly(north); c.fillStyle = zmC([222, 230, 246]); poly(east);
   if (lit > 0.02) { c.save(); c.beginPath(); c.rect(X(-0.7), 0, h * 0.9, Y(1 - lit * 1.02)); c.clip(); c.fillStyle = glow; poly(east); c.restore(); }
@@ -28257,7 +28257,7 @@ function zmPeaks(c, HOR, time, u) { const t = ZMD.t, lit = clamp((t - 0.1) / 0.5
   c.fillStyle = zmC([255, 255, 255], 0.5); poly([[0, 1], [0.012, 0.9], [0.05, 0.62], [0.085, 0.3], [0.1, 0.3], [0.07, 0.56], [0.03, 0.8]]);   /* the Hoernli ridge's edge */ }
 // the ground: the sky first (over the stage picture's night), the stars fading, the peaks; then the valley and the rising slope
 function zmGround(c, o, P, zNear, zFar, camZ, time) { const th = walk.th; zmTime(th, camZ); const HOR = P(0, camZ + 1e6).y, end = (walk.ids.length - 1) * WK.gap, t = ZMD.t;
-  dnSky(c, HOR, t, ZM_SKY); dnStars(c, HOR, clamp(1 - t / 0.3) * 0.9, time, 80, 51); zmPeaks(c, HOR, time, clamp(camZ / end)); const hb = P(0, camZ + 24).y, hz = c.createLinearGradient(0, HOR, 0, hb), hc = dnLerp(dnV(ZMD, [226, 234, 248]), dnKey(ZM_HOR, t), 0.5); hz.addColorStop(0, dnRgb(hc, 0.75)); hz.addColorStop(1, dnRgb(hc, 0)); c.fillStyle = hz; c.fillRect(-400, HOR, 1590, hb - HOR);   /* the far snow fading into the morning haze */ zmValley(c, o, P, camZ, time); zmSlope(c, o, P, camZ); zmLake(c, o, P, camZ); }
+  const ap = walk.autoPx || 0; c.translate(-ap, 0);   /* the far scene holds its place: drawn without the automatic turn (owner 11/29/26) */ dnSky(c, HOR, t, ZM_SKY); dnStars(c, HOR, clamp(1 - t / 0.3) * 0.9, time, 80, 51); zmPeaks(c, HOR, time, clamp(camZ / end)); c.translate(ap, 0); const hb = P(0, camZ + 24).y, hz = c.createLinearGradient(0, HOR, 0, hb), hc = dnLerp(dnV(ZMD, [226, 234, 248]), dnKey(ZM_HOR, t), 0.5); hz.addColorStop(0, dnRgb(hc, 0.75)); hz.addColorStop(1, dnRgb(hc, 0)); c.fillStyle = hz; c.fillRect(-400, HOR, 1590, hb - HOR);   /* the far snow fading into the morning haze */ zmValley(c, o, P, camZ, time); zmSlope(c, o, P, camZ); zmLake(c, o, P, camZ); }
 // rows of the walk for this frame (close together near you), and a strip between two edges of points
 const zmRows = (camZ, z1) => { const rows = []; for (let z = camZ - WALK_NEAR + 0.03; z < z1; z += z - camZ < 10 ? 0.7 : z - camZ < 25 ? 1.4 : z - camZ < 60 ? 3 : 6) rows.push(z); rows.push(z1); return rows; };
 const zmStrip = (c, A, B, fill) => { c.fillStyle = fill; c.beginPath(); let q = 0; A.forEach(p => { if (!p) return; if (q++) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); for (let i = B.length - 1; i >= 0; i--) if (B[i]) c.lineTo(B[i][0], B[i][1]); c.closePath(); c.fill(); };
@@ -36215,8 +36215,9 @@ var DUPCUE_ON = !/[?&]dupcue=0(&|$)/.test(location.search);
 #dupCue886 .dcn{min-width:1.1em;text-align:center;padding-right:2px}
 #dupCue886 .dcgo{pointer-events:auto;border:0;cursor:pointer;padding:5px 9px 6px;border-radius:99px;background:linear-gradient(#ffe08f,#f0a020);box-shadow:0 2px 0 #a8650e;color:#3a1d00;font:900 .72rem/1 var(--display,system-ui);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #dupCue886 .dcgo:active{transform:translateY(2px);box-shadow:none}
-#dupCue886 .dccard{position:absolute;transform-origin:50% 50%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5));opacity:0}
-#dupCue886 .dcbox{position:relative}
+#dupCue886 .dccard{position:absolute;transform-origin:50% 50%;opacity:0}
+#dupCue886 .dcbox{position:relative;border-radius:7px;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+#dupCue886 .dccard,#dupCue886 .dctok,#dupCue886 .dcplus,#dupCue886 .dcpill{will-change:transform,opacity}   /* DUP-CUE-TRIM: own layers, no redraw while moving */
 #dupCue886 .dctok{position:absolute;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#3b2f9a,#1c1660);box-shadow:inset 0 0 0 2px #8f80ff,0 0 18px rgba(255,201,74,.55);opacity:0}
 #dupCue886 .dcplus{position:absolute;font:900 1.15rem/1 var(--display,system-ui);color:#ffe27a;text-shadow:0 2px 0 #7a4a00,0 0 10px rgba(255,200,80,.6);opacity:0}
 #dupCue886 .dclbl{position:absolute;left:12px;right:12px;text-align:center;font:800 .92rem/1.2 var(--display,system-ui);text-shadow:0 2px 6px rgba(0,0,0,.6);opacity:0}
@@ -36275,7 +36276,7 @@ var DUPCUE_ON = !/[?&]dupcue=0(&|$)/.test(location.search);
     D.onR = () => { try { if (D && D.L) place(); } catch (e) {} }; addEventListener('resize', D.onR);
     D.iv = setInterval(() => { if (!G || G.phase !== 'result') kill(); }, 250);
     // laid out after the short delay, once the result screen has drawn its lines (G.upTo885); nothing shows before that
-    const loop = () => { if (!D) return; if (performance.now() < D.t0) { D.raf = requestAnimationFrame(loop); return; }
+    const loop = () => { if (!D) return; if (performance.now() < D.t0 || (!D.L && dcCovered886(D))) { if (!D.L && performance.now() >= D.t0) D.t0 = performance.now() + 150; D.raf = requestAnimationFrame(loop); return; }   /* DUP-CUE-TRIM: wait while a sheet covers the result screen */
       if (!D.L) { try { place(); bwsPaint(root); } catch (e) { console.error('DUP-CUE place', e); kill(); return; }
         try { track('dup_cue', { level_id:G.level, firework:key, rarity:p.rarity || fwTier(key), balance:after, mode:D.L.mode }); } catch (e) {} }
       const s = (performance.now() - D.t0) / 1000; try { draw(s); } catch (e) { console.error('DUP-CUE draw', e); kill(); return; } if (s < 4) D.raf = requestAnimationFrame(loop); };
@@ -36284,6 +36285,12 @@ var DUPCUE_ON = !/[?&]dupcue=0(&|$)/.test(location.search);
   window.dupCue886 = { start, kill, draw:s => { if (D && D.L) { cancelAnimationFrame(D.raf); draw(s); } }, state:() => D && D.L && { mode:D.L.mode, before:D.before, after:D.after, shop:D.shop } };   /* for tests */
 } catch (e) { console.error('DUP-CUE', e); } })();
 // ===== END DUP-CUE =====
+// ===== DUP-CUE-TRIM (patch-dup-cue-trim.py; owner 11/28: "Yes, trim it") =====
+// True while a dialog or sheet covers the result screen (two hit tests on the canvas, at most every 200 ms; the answer is kept in between).
+function dcCovered886(d) { try { const now = performance.now(); if (d.cvAt && now - d.cvAt < 200) return d.cvRes; d.cvAt = now; const r = cv.getBoundingClientRect(); let res = false;
+  for (const fy of [0.25, 0.5]) { const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * fy); if (el && el !== cv && el.closest('[role="dialog"], [id$="Sheet"], #kbCard, #newCard, #moreTime')) { res = true; break; } }
+  d.cvRes = res; return res; } catch (e) { return false; } }
+// ===== END DUP-CUE-TRIM =====
 // ===== SHOW-SLOTS (patch-show-slots.py; owner 11/27) =====
 // Owner: "When players pull a new firework, that firework is the one that shows. Otherwise use their selected firework ... players unlock
 // firework thresholds (ie 10 unlocks the 1st spot, 25 unlocks the 2nd, 50 unlocks the 3rd), they can then combine their fireworks to build
