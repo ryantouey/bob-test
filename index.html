@@ -2882,7 +2882,7 @@ if (window.LOADING) LOADING.set(0.45); // the game script is parsed; boot runs n
 const CONFIG = { base:0.018, levelStep:0.008, growth:0.007, damage:0.1, mistake:0.45, flawFloor:0.2, gapWeight:2.5, wrongWeight:1, levelCoins:[10, 10, 15, 15, 20, 20, 25, 25], survSpinEvery:100, skipLimit:2, freezeSecs:10, freezeLimit:2, urgentFrom:0.25, urgentMax:10, shellBeat:0.22, halfFlare:2, staminaMax:10, staminaMs:300000, healPerSec:0.01, healShare:0.5, oddsFloor:0.05, retryCoins:50, relightMin:0.25, burnGrace:3, mechBonus:2, saveWindow:1, saveCoins:5, saveBeat:1.25, saveHold:1.5, videoStamina:2, videoPerDay:10, stamInfo:true, finaleBursts:3, splitBase:2, splitCap:8, splitTut:7, timeScale:1, explodeAt:1.2, explodeHazard:0.45, aimSeconds:3.5, aimMiss:0.6, boardThemes:'themed', boardLook:'A', lookByStarter:true, dimRowOnDrag:false };   // Version 388: boardThemes 'ab' | 'themed' | 'classic' (classic = today's board exactly)
 // ---- Analytics ---- A provider-agnostic event log. The schema is in ANALYTICS.md. Nothing in here may ever break the game, so every entry point is wrapped.
 // TODO: replace consent:true with a real consent flow before launch. With consent false nothing is created, stored or sent.
-CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.914', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
+CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.915', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
 // Events are stored in chunks of 200, so a save only rewrites the newest chunk and can't cause a hitch during play, however full the log is.
 const AN_EVENTS = 'bloomboom.analytics.events.v1', AN_STATE = 'bloomboom.analytics.state.v1', AN_CHUNK = 200, an = { ready:false, events:[], state:null, dirty:0, dirtyChunks:new Set(), timer:null, sending:false, booted:false, devBoot:undefined, observer:null };
 // The backend adapter. A no-op until a backend is chosen: set one with Analytics.setSendBatch(fn), where fn may return a promise. A rejected promise keeps the batch for the next try.
@@ -2890,7 +2890,7 @@ let sendBatch = events => {};
 /* ===== TRACK-BRIDGE (owner 11/27): track() never leaves the phone (sendBatch is empty), so the collection book's and the world map's track()
    events are copied into the game log as X rows ending in 886 (mirrored to telemetry v2 as ms x:<code>). ===== */
 const TB886 = { wmap_view:['wmv886', 'v'], wmap_locked:['wml886', 'stage', 'where'], wmap_tap:['wmt886', 'stage', 'ready', 'where'], wmap_hop:['wmh886', 'from', 'to', 'where'],
-  wmap_open:['wmo886', 'stage'], wmap_home:['wmhm886', 'stage'], binder_show:['bsh886', 'level_id', 'firework', 'rarity', 'page', 'first'], binder_inspect:['bin886', 'firework', 'from'],
+  wmap_open:['wmo886', 'stage'], wmap_home:['wmhm886', 'stage'], wmap_s1:['ws1886', 'how', 'ms'], binder_show:['bsh886', 'level_id', 'firework', 'rarity', 'page', 'first'], binder_inspect:['bin886', 'firework', 'from'],
   binder_reopen:['bro886', 'firework'], binder_gift:['bgf886', 'firework', 'rarity', 'page'], binder_ws_open:['bwso886', 'owned', 'total'], binder_ws_card:['bwsc886', 'firework', 'owned'],
   binder_card_fit:['bcf886', 'h', 'cut', 'note', 'win'], binder_page_fit:['bpf886', 'h', 'cut', 'win'], binder_preview_over:['bpv886', 'firework', 'owned', 'win'],
   binder_motion_level:['bml886', 'level', 'ms'], binder_win_open:['bwio886', 'level_id', 'page', 'from'], binder_win_close:['bwic886', 'how', 'seconds', 'pages', 'cards'],
@@ -19863,6 +19863,9 @@ function wmDraw(inn, H, o) { const k = H / WM_H, Wd = Math.round(WM_W * k), img 
   return { cur, k }; }
 /* WM-S1-REVEAL-1129 (owner 11/29: "show the large combined map on the Stage 1 Level 5 -> Stage 2 Level 1 Sequence") */
 function wmS1Due() { try { if (/[?&]wms1=0(&|$)/.test(location.search)) return false; if (!stageFinished(1) || stageFinished(2) || done.has(levelId(2, 1))) return false; if (wmCur() !== 2 || (+pfGet('wmLast') || 0) >= 2) return false; if (STAGES.slice(0, 40).some(g => !SCENES[g.theme])) return false; return true; } catch (e) { return false; } }
+/* WM-S1-PRELOAD-1129: the map picture (2.2 MB on the website) loads in the background from Stage 1 Level 3, so it is ready when Level 5 is won */
+let WM_PRE = null; const wmPreload = () => { if (!WM_PRE) { try { WM_PRE = new Image(); WM_PRE.decoding = 'async'; WM_PRE.src = WM_SRC; } catch (e) {} } return WM_PRE; };
+setInterval(() => { try { if (!WM_PRE && G && !G.tut && !G.run && stageOf(G.level) === 1 && G.level >= levelId(1, 3) && !stageFinished(1)) wmPreload(); } catch (e) {} }, 3000);
 function wmS1Then(next) {
   if (!wmS1Due()) { next(); return; }
   if (!document.getElementById('wmS1Css')) { const st = document.createElement('style'); st.id = 'wmS1Css'; st.textContent = `
@@ -19874,19 +19877,20 @@ function wmS1Then(next) {
 #wmS1 .wmhin > img { position:absolute; left:0; top:0; height:100%; width:auto; max-width:none; display:block; user-select:none; -webkit-user-drag:none; pointer-events:none; }
 #wmS1 .wms1top { position:absolute; top:calc(14px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); padding:8px 18px; border-radius:999px; background:rgba(20,18,60,.86); color:#ffd25e; font:800 17px 'Figtree','Segoe UI',system-ui,sans-serif; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.35); pointer-events:none; }
 #wmS1 .wms1bot { position:absolute; left:12px; right:12px; bottom:calc(16px + env(safe-area-inset-bottom)); padding:14px 16px 12px; border-radius:18px; background:rgba(20,18,60,.88); color:#fff; text-align:center; font:700 16px 'Figtree','Segoe UI',system-ui,sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+#wmS1 .wms1load { position:absolute; left:0; right:0; top:42%; text-align:center; color:rgba(255,255,255,.72); font:700 16px 'Figtree','Segoe UI',system-ui,sans-serif; pointer-events:none; }
 #wmS1 .wms1go { display:block; margin:10px auto 0; padding:10px 22px; border:0; border-radius:14px; background:#ffb92e; color:#1d1a33; font:800 16px 'Figtree','Segoe UI',system-ui,sans-serif; }
 @keyframes wms1in { from { opacity:0; } to { opacity:1; } }`; document.head.appendChild(st); }
   const t0 = performance.now(), place = sceneLabel(STAGES[1].theme); let fin1 = false, started = false, touched = false, autoT = 0, slowT = 0, down = null;
   const box = document.createElement('div'); box.id = 'wmS1'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', t('Stage {n} complete!', { n:stageNo(1) }));
-  box.innerHTML = '<div class="wmhsc"><div class="wmhin"><img alt="" decoding="async" draggable="false"></div></div><div class="wms1top">' + fwEsc(t('Stage {n} complete!', { n:stageNo(1) })) + '</div><div class="wms1bot"><b>' + fwEsc(t("Next stop: {place}! Let's light it up.", { place })) + '</b><button type="button" class="wms1go">' + fwEsc(t('Tap to continue')) + '</button></div>';
+  box.innerHTML = '<div class="wmhsc"><div class="wmhin"><img alt="" decoding="async" draggable="false"></div></div><div class="wms1load">' + fwEsc(t('Loading…')) + '</div><div class="wms1top">' + fwEsc(t('Stage {n} complete!', { n:stageNo(1) })) + '</div><div class="wms1bot"><b>' + fwEsc(t("Next stop: {place}! Let's light it up.", { place })) + '</b><button type="button" class="wms1go">' + fwEsc(t('Tap to continue')) + '</button></div>';
   const fin = how => { if (fin1) return; fin1 = true; clearTimeout(autoT); clearTimeout(slowT); try { track('wmap_s1', { how, ms:Math.round(performance.now() - t0) }); } catch (e) {} if (how === 'slow' || how === 'error') { box.remove(); next(); return; } box.classList.add('out'); setTimeout(() => { box.remove(); next(); }, 260); };
   document.body.appendChild(box);
   box.querySelector('.wms1go').addEventListener('click', e => { e.stopPropagation(); if (performance.now() - t0 > 500) fin('button'); });
   box.addEventListener('pointerdown', e => { touched = true; clearTimeout(autoT); down = { x:e.clientX, y:e.clientY }; });
   box.addEventListener('pointerup', e => { if (!down) return; const moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y); down = null; if (moved < 12 && performance.now() - t0 > 700 && !e.target.closest('.wms1go')) fin('tap'); });
-  const start = () => { if (started || fin1) return; started = true; clearTimeout(slowT); const sc = box.querySelector('.wmhsc'), cb = box.querySelector('.wms1bot').getBoundingClientRect(); sc.style.bottom = Math.max(0, Math.round(box.clientHeight - cb.top + 10)) + 'px';   /* the map ends above the card, so Stage 1's tag stays in view */ try { wmDraw(box.querySelector('.wmhin'), sc.clientHeight, { where:'s1', sc:box.querySelector('.wmhsc'), hop:true, tap:() => { if (performance.now() - t0 > 700) fin('tap'); } }); } catch (e) { console.error('wm-s1', e); fin('error'); return; } if (!touched) autoT = setTimeout(() => { if (!touched) fin('auto'); }, 4600); };
-  slowT = setTimeout(() => { if (!started) fin('slow'); }, 2500);
-  try { const im = new Image(); im.src = WM_SRC; (im.decode ? im.decode() : Promise.resolve()).then(start, start); } catch (e) { start(); }
+  const start = () => { if (started || fin1) return; started = true; clearTimeout(slowT); { const ld = box.querySelector('.wms1load'); if (ld) ld.remove(); }   /* WM-S1-PRELOAD-1129 */ const sc = box.querySelector('.wmhsc'), cb = box.querySelector('.wms1bot').getBoundingClientRect(); sc.style.bottom = Math.max(0, Math.round(box.clientHeight - cb.top + 10)) + 'px';   /* the map ends above the card, so Stage 1's tag stays in view */ try { wmDraw(box.querySelector('.wmhin'), sc.clientHeight, { where:'s1', sc:box.querySelector('.wmhsc'), hop:true, tap:() => { if (performance.now() - t0 > 700) fin('tap'); } }); } catch (e) { console.error('wm-s1', e); fin('error'); return; } if (!touched) autoT = setTimeout(() => { if (!touched) fin('auto'); }, 4600); };
+  slowT = setTimeout(() => { if (!started) fin('slow'); }, 8000);   /* WM-S1-PRELOAD-1129: was 2.5 s */
+  try { const im = wmPreload(); (im.decode ? im.decode() : Promise.resolve()).then(start, start); } catch (e) { start(); }   /* WM-S1-PRELOAD-1129: the preloaded picture */
 }
 function wmRender() { const box = $('wmap'), toMap = $('wmToMap'), list = $('stageList'); if (!box || !list) return;
   const on = stageTour === 1; box.hidden = !on;   /* WM-NOCARDS: no List view for Tour 1 */ list.hidden = on; toMap.hidden = !(stageTour === 1 && !on);
