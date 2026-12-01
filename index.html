@@ -2882,7 +2882,7 @@ if (window.LOADING) LOADING.set(0.45); // the game script is parsed; boot runs n
 const CONFIG = { base:0.018, levelStep:0.008, growth:0.007, damage:0.1, mistake:0.45, flawFloor:0.2, gapWeight:2.5, wrongWeight:1, levelCoins:[10, 10, 15, 15, 20, 20, 25, 25], survSpinEvery:100, skipLimit:2, freezeSecs:10, freezeLimit:2, urgentFrom:0.25, urgentMax:10, shellBeat:0.22, halfFlare:2, staminaMax:10, staminaMs:300000, healPerSec:0.01, healShare:0.5, oddsFloor:0.05, retryCoins:50, relightMin:0.25, burnGrace:3, mechBonus:2, saveWindow:1, saveCoins:5, saveBeat:1.25, saveHold:1.5, videoStamina:2, videoPerDay:10, stamInfo:true, finaleBursts:3, splitBase:2, splitCap:8, splitTut:7, timeScale:1, explodeAt:1.2, explodeHazard:0.45, aimSeconds:3.5, aimMiss:0.6, boardThemes:'themed', boardLook:'A', lookByStarter:true, dimRowOnDrag:false };   // Version 388: boardThemes 'ab' | 'themed' | 'classic' (classic = today's board exactly)
 // ---- Analytics ---- A provider-agnostic event log. The schema is in ANALYTICS.md. Nothing in here may ever break the game, so every entry point is wrapped.
 // TODO: replace consent:true with a real consent flow before launch. With consent false nothing is created, stored or sent.
-CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.915', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
+CONFIG.analytics = { enabled:true, consent:true, appVersion:'0.916', schemaVersion:2, maxEvents:5000, maxBytes:1000000, flushEvery:20, flushMs:5000, batchSize:100, sessionGapMs:30 * 60000, ecpmUsd:10 };
 // Events are stored in chunks of 200, so a save only rewrites the newest chunk and can't cause a hitch during play, however full the log is.
 const AN_EVENTS = 'bloomboom.analytics.events.v1', AN_STATE = 'bloomboom.analytics.state.v1', AN_CHUNK = 200, an = { ready:false, events:[], state:null, dirty:0, dirtyChunks:new Set(), timer:null, sending:false, booted:false, devBoot:undefined, observer:null };
 // The backend adapter. A no-op until a backend is chosen: set one with Analytics.setSendBatch(fn), where fn may return a promise. A rejected promise keeps the batch for the next try.
@@ -12148,7 +12148,7 @@ function bndBuild() { const b = BND; if (!document.getElementById('bnd885css')) 
   b.el.halo.style.setProperty('--tc', tc); festBookMain(b);   /* FESTIVAL-SETS: the themed set banner */
   const tile = k => { if (!k) return ''; const x = FIREWORKS[k], has = fwHas(k) && k !== b.key; let src = ''; if (has) { try { src = itemIcon({ x, kind:'firework', key:k }); } catch (e) {} } return has ? fcCard(k, { art:'bp' }) /* CARD-FRAMES */ : bndLockedTile(k, b.cat.indexOf(k) + 1, true); };   /* BINDER-BOOKS: name engraved + faint picture (was the number) */
   const first = (b.page - 1) * 4; for (let k = 0; k < 4; k++) { const key = b.cat[first + k], s = document.createElement('div'); s.className = 'b5slot';
-    if (k === b.slot) { s.className = 'b5slot dest'; s.innerHTML = bndLockedTile(key, first + k + 1, false) /* BINDER-BOOKS */ + '<div class="b5fly"><canvas class="b5art"></canvas><div class="b5tag"></div><div class="b5foot"><div class="b5name"></div></div>' + (b.R.pre || b.gift ? '<div class="b5cback"></div>' : '') + '</div><div class="b5pocket"><i class="b5shine"></i></div>'; b.el.slot = s; }
+    if (k === b.slot) { s.className = 'b5slot dest'; s.innerHTML = bndLockedTile(key, first + k + 1, false) /* BINDER-BOOKS */ + '<div class="b5fly' + legPaintFlyCls(key) + '"><canvas class="b5art"></canvas>' + legPaintFly(key) /* LEG-PAINT */ + '<div class="b5tag"></div><div class="b5foot"><div class="b5name"></div></div>' + (b.R.pre || b.gift ? '<div class="b5cback"></div>' : '') + '</div><div class="b5pocket"><i class="b5shine"></i></div>'; b.el.slot = s; }
     else s.innerHTML = (key ? tile(key) : '') + '<div class="b5pocket"></div>'; b.el.grid.appendChild(s); }
   b.el.fly = q('.b5fly'); b.el.art = q('.b5art'); b.el.tag = q('.b5tag'); b.el.name = q('.b5name'); b.el.cback = q('.b5cback'); if (b.el.cback) { try { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.draggable = false; im.src = CARDBACK886; if (im.decode) im.decode().catch(() => {}); b.el.cback.appendChild(im); } catch (e) {} }   /* 0.886.1: the owner's card back, decoded before it shows */ b.el.pocket = b.el.slot.querySelector('.b5pocket'); b.el.shine = q('.b5shine');
   b.el.fly.style.setProperty('--tier', tc); b.el.fly.classList.add('fc-' + fcTier(b.tier));   /* CARD-FRAMES */ b.el.tag.textContent = t(TIERS[b.tier] ? TIERS[b.tier].name : b.tier); b.el.name.textContent = t(FIREWORKS[b.key].name);
@@ -12258,7 +12258,7 @@ function bndRender(t, now) { const b = BND, T = b.T, R = b.R, el = b.el, rm = re
   const glow = R.glow ? (P.front && P.sc > 1.2 ? R.glow : R.glow * 0.5) : 0;
   fly.style.boxShadow = (2 + 6 * P.sh) + 'px ' + (2 + 8 * P.sh) + 'px ' + (4 + 10 * P.sh) + 'px rgba(0,0,0,' + (0.25 + 0.15 * P.sh) + ')' + (glow ? ', 0 0 ' + glow + 'px ' + (glow / 3) + 'px ' + BND_TIERC[b.tier] : '');
   if (el.cback) el.cback.style.display = P.face ? 'none' : 'flex';
-  bndPaint(mode, setK, glint);
+  bndPaint(mode, setK, glint); legPaintStep(mode, glint);   /* LEG-PAINT */
   slot.classList.toggle('seated', !P.front && P.sc <= 1.01 && (b.INS || b.RO || b.FB || rm || t >= T.land));
   slot.classList.toggle('cue', !rm && !b.INS && !b.RO && !b.FB && R.pre && t >= T.fly - 0.35 && t < T.slide); slot.classList.toggle('spkgot', rm || !!(b.INS || b.RO || b.FB) || t >= (R.pre ? T.land - 0.12 : T.touch));   /* SPARK-FIX */
   const pq = bndCl(pk); el.pocket.style.transform = 'scale(' + (1 + 0.04 * Math.sin(Math.PI * pq)) + ',' + (1 + 0.1 * Math.sin(Math.PI * pq)) + ')';   /* v11: a 4-6 px bow */
@@ -35863,6 +35863,7 @@ function fcCss() { if (document.getElementById('fc886css')) return; const st = d
   document.head.appendChild(st); }
 function fcTier(r) { return FCGEO[r] ? r : 'common'; }
 function fcCard(k, o) { o = o || {}; if (!FIREWORKS[k]) return festSoonCard(k);   /* FESTIVAL-SETS */ const x = FIREWORKS[k], r = fcTier(fwTier(k)), nm = fwEsc(t(x.name)), at = o.attr || 'data-k';
+  if (!o.lock && o.art && o.art !== 'img' && typeof legPaintOn === 'function' && legPaintOn(k)) return legPaintCard(k, o, r, nm);   /* LEG-PAINT */
   if (!o.lock) { const art = o.art === 'img' ? `<img alt="" src="${o.src || ''}">` : o.art === 'bp' ? `<canvas data-bp="${fwEsc(k)}"></canvas>` : o.art ? `<canvas data-k="${fwEsc(k)}" data-w="p"></canvas>` : '';
     return `<div class="fcc fc-${r}"><div class="fcfrm"></div><div class="fcart">${art}</div><div class="fcnm">${nm}</div>${o.fresh ? `<i class="fcnew">${fwEsc(t('NEW'))}</i>` : ''}${o.fav ? '<i class="fcfav">♥</i>' : ''}</div>`; }
   return `<div class="fcc fclk fc-${r}${o.cls ? ' ' + o.cls : ''}" style="--tier:${bwsTC(fwTier(k))}">${o.art ? `<div class="fcart bwsart"><canvas class="h" ${at}="${fwEsc(k)}" data-w="h"></canvas><canvas class="d" ${at}="${fwEsc(k)}" data-w="d"></canvas></div>` : ''}<div class="fcnm">${nm}</div><div class="fcdiv"><i>✦</i></div><i class="fcgem"></i>${o.tag ? `<span class="fctag">${o.tag}</span>` : o.wish ? '<i class="fcwish">★</i>' : ''}</div>`; }
@@ -36840,6 +36841,49 @@ function setsExtras(box) { try {
   if (!stats.starter && (starterLater() || done.has(levelId(2, 6)))) { const b = document.createElement('button'); b.type = 'button'; b.className = 'bub'; b.textContent = t('Choose your starter set (optional)'); b.style.cssText = 'margin:6px 0 12px;width:100%'; b.onclick = () => openStarter(); box.prepend(b); }
 } catch (e) { console.error('setsExtras', e); } }
 // ===== END COLL-SETS =====
+// ===== LEG-PAINT (patch-leg-paint.py; owner 11/30) =====
+// Painted Legendary found cards. The painting fills the frame's inside; the game's translated name and a gold divider sit on top.
+// Files: art/cards/leg-<key>.webp (720x977), loaded only when a card is shown; a file that fails puts that card back to today's picture.
+// Locked cards (the wooden page carving) are unchanged. ?legpaint=0 turns it off. Bump v when a picture is replaced.
+var LEGPAINT = { dir:'art/cards/', v:1, keys:['whale', 'skyjeepney', 'starry', 'witching', 'masks', 'wonders'], off:/[?&]legpaint=0(&|$)/.test(location.search), bad:{} };
+function legPaintOn(k) { try { return !LEGPAINT.off && !LEGPAINT.bad[k] && LEGPAINT.keys.includes(k) && fwTier(k) === 'legendary'; } catch (e) { return false; } }
+function legPaintSrc(k) { return LEGPAINT.dir + 'leg-' + k + '.webp?v=' + LEGPAINT.v; }
+function legPaintCss() { if (document.getElementById('legPaintCss')) return; const st = document.createElement('style'); st.id = 'legPaintCss';
+  st.textContent = `.fcc.fcpt .fcart{left:6.2%;top:4.9%;width:87.6%;height:89.6%;aspect-ratio:auto;border-radius:4.6%/3.4%;overflow:hidden;-webkit-mask-image:none;mask-image:none;background:#0a0b2e}
+.fcc.fcpt .fcart img{object-fit:cover}
+.fcc.fcpt .fcart::after,#bnd885 .b5fly .b5pwin::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 4.2cqw .8cqw rgba(0,0,10,.6),inset 0 0 .8cqw .4cqw rgba(255,205,110,.55);pointer-events:none;z-index:1}
+.fcc .fcpdiv,#bnd885 .b5fly .b5pdiv{position:absolute;left:25.5%;right:25.5%;top:calc(87.4% - 2cqw);height:4cqw;z-index:3;background:linear-gradient(90deg,transparent,#ffd86c 18%,#fff3c4 50%,#ffd86c 82%,transparent) center/100% 20% no-repeat;filter:drop-shadow(0 0 1.2cqw rgba(255,200,90,.85));pointer-events:none}
+.fcc .fcpdiv::before,#bnd885 .b5fly .b5pdiv::before{content:'';position:absolute;left:50%;top:50%;width:13cqw;height:13cqw;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.7),rgba(255,200,90,0) 62%)}
+.fcc .fcpdiv::after,#bnd885 .b5fly .b5pdiv::after{content:'';position:absolute;left:50%;top:50%;width:5.6cqw;height:7.2cqw;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0,#fff3c4 45%,#ffd86c 100%);-webkit-clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+#bnd885 .b5fly .b5pwin{position:absolute;left:6.2%;top:4.9%;width:87.6%;height:89.6%;z-index:1;border-radius:4.6%/3.4%;overflow:hidden;pointer-events:none}
+#bnd885 .b5fly .b5paint{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;opacity:0;transform-origin:50% 40%}
+#bnd885 .b5fly .b5pgl{position:absolute;top:0;bottom:0;left:0;width:45%;z-index:2;opacity:0;background:linear-gradient(90deg,transparent,rgba(255,244,214,.5) 50%,transparent);mix-blend-mode:screen}
+#bnd885 .b5fly .b5pwin::after{z-index:3}
+#bnd885 .b5fly .b5pdiv{z-index:2;opacity:0;transition:opacity .3s}
+#bnd885 .b5fly.b5pon .b5pdiv{opacity:1}`;
+  document.head.appendChild(st); }
+function legPaintCard(k, o, r, nm) { legPaintCss(); const ek = fwEsc(k);
+  return `<div class="fcc fc-${r} fcpt"><div class="fcfrm"></div><div class="fcart"><img alt="" class="fcpimg" data-lp="${ek}" decoding="async" src="${legPaintSrc(k)}"></div><div class="fcnm">${nm}</div><i class="fcpdiv"></i>${o.fresh ? `<i class="fcnew">${fwEsc(t('NEW'))}</i>` : ''}${o.fav ? '<i class="fcfav">♥</i>' : ''}</div>`; }
+function legPaintFlyCls(k) { return legPaintOn(k) ? ' b5pt' : ''; }
+function legPaintFly(k) { if (!legPaintOn(k)) return ''; legPaintCss(); return `<div class="b5pwin"><img alt="" class="b5paint" data-lp="${fwEsc(k)}" decoding="async" src="${legPaintSrc(k)}"><i class="b5pgl"></i></div><i class="b5pdiv"></i>`; }
+/* reveal frames: hidden while the firework blooms live; when the sparks freeze ('set') the painting fades in with a short bloom; 'print'
+   from the start (reduced motion, inspect) shows it at once. A painting that is still loading appears as soon as it has loaded. */
+function legPaintShow(im, fly) { im.style.opacity = '1'; im.style.transform = ''; im.style.filter = ''; if (fly) fly.classList.add('b5pon'); }
+function legPaintStep(mode, glint) { try { const fly = typeof BND !== 'undefined' && BND && BND.el && BND.el.fly, im = fly && fly.querySelector('.b5paint'); if (!im) return;
+    const on = mode === 'set' || mode === 'print'; im.dataset.m = on ? '1' : '';
+    if (!on) { im._t0 = 0; im.style.opacity = '0'; fly.classList.remove('b5pon'); return; }
+    if (!(im.complete && im.naturalWidth > 0)) return;
+    const now = performance.now(); if (!im._t0) { im._t0 = mode === 'print' ? now - 1e4 : now; setTimeout(() => { if (im.isConnected && im.dataset.m === '1') legPaintShow(im, fly); }, 600); }
+    const u = Math.min(1, (now - im._t0) / 420), e = 1 - Math.pow(1 - u, 3);
+    if (u >= 1) legPaintShow(im, fly); else { im.style.opacity = e.toFixed(3); im.style.transform = 'scale(' + (1 + 0.04 * (1 - e)).toFixed(4) + ')'; im.style.filter = 'brightness(' + (1 + 0.8 * (1 - e)).toFixed(3) + ')'; fly.classList.toggle('b5pon', e > 0.5); }
+    const gl = fly.querySelector('.b5pgl'); if (gl) { if (glint == null) gl.style.opacity = '0'; else { gl.style.opacity = Math.sin(Math.PI * glint).toFixed(3); gl.style.transform = 'translateX(' + (-120 + 340 * glint).toFixed(1) + '%) skewX(-18deg)'; } } } catch (e) {} }
+document.addEventListener('load', e => { const im = e.target; if (!im || !im.classList || !im.classList.contains('b5paint')) return; setTimeout(() => { if (im.isConnected && im.dataset.m === '1' && !im._t0) legPaintShow(im, im.closest('.b5fly')); }, 120); }, true);
+/* a painting that fails to load: that card goes back to today's picture for the session */
+document.addEventListener('error', e => { const im = e.target; if (!im || im.tagName !== 'IMG' || !im.dataset || !im.dataset.lp) return; try { const k = im.dataset.lp; LEGPAINT.bad[k] = true;
+    if (im.classList.contains('b5paint')) { const fly = im.closest('.b5fly'); if (fly) { fly.classList.remove('b5pt', 'b5pon'); fly.querySelectorAll('.b5pwin,.b5pdiv').forEach(n => n.remove()); } return; }
+    const card = im.closest('.fcc'); if (!card) return; card.classList.remove('fcpt'); card.querySelectorAll('.fcpdiv').forEach(n => n.remove());
+    const cv = document.createElement('canvas'); cv.dataset.k = k; cv.dataset.w = 'p'; im.replaceWith(cv); bwsPaint(card); } catch (err) {} }, true);
+// ===== END LEG-PAINT =====
 // Test hook for the level tools (developer build only; release builds and the playtest link don't expose it)
 if (!RELEASE_BUILD) window.LF = { withSeed, startTutorial, TUT, buildShellCells, levelId, stageOf, BLOCKS_MAKE:() => BLOCKS.make(), SCENES, drawWorld, FOLK, bought, STORE_ROTATION, storeToday, renderStore, openBuy,  OTHERS, WORLD, storeDayItems, showUnlocks, levelUnlocks, COUNTRIES, guessCountry, langFor, openCountry, flagFor, stats, startRun, CHAINS, survItems, login, checkLogin, stepFrame:n => stepFrame(n), get parts() { return parts; }, FIREWORKS, BLASTS, STRINGS, LANGUAGES, t, applyLanguage, SHOP, wallet, STAGE, stam, done, tickStamina, spendStamina, tryStart, show, CONFIG, get G() { return G; }, get S() { return S; }, get M() { return M; }, pick, startGame, startShow, startFuse, finishMini, BLOCKS, LOOKS, LAUNCHERS };
 </script>
